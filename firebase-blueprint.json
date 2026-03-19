@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "user": {
+      "title": "User",
+      "description": "A user of the alumni network platform.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique user ID from Firebase Auth." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "displayName": { "type": "string", "description": "The user's display name." },
+        "photoURL": { "type": "string", "format": "uri", "description": "The user's profile photo URL." },
+        "role": { "type": "string", "enum": ["admin", "alumni"], "description": "The user's role in the system." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the user record was created." }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "alumniProfile": {
+      "title": "Alumni Profile",
+      "description": "A detailed profile for a Jaipuria Vidyalaya alumnus.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique user ID from Firebase Auth." },
+        "name": { "type": "string", "description": "Full name of the alumnus." },
+        "batchYear": { "type": "integer", "description": "The year the alumnus passed out (e.g., 2018)." },
+        "profession": { "type": "string", "description": "Current profession or job title." },
+        "company": { "type": "string", "description": "Current company or organization." },
+        "city": { "type": "string", "description": "Current city of residence." },
+        "linkedIn": { "type": "string", "format": "uri", "description": "LinkedIn profile URL." },
+        "bio": { "type": "string", "description": "A short biography or introduction." },
+        "email": { "type": "string", "format": "email", "description": "Contact email (can be different from auth email)." },
+        "isPublic": { "type": "boolean", "description": "Whether the profile is visible to other alumni." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When the profile was last updated." }
+      },
+      "required": ["uid", "name", "batchYear"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "User metadata and roles."
+    },
+    "/alumni/{userId}": {
+      "schema": "alumniProfile",
+      "description": "Alumni profiles indexed by user ID."
+    }
+  }
+}
