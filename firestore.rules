@@ -20,6 +20,7 @@ service cloud.firestore {
     // Fields:
     //   - uid: string (required, immutable) - Firebase Auth UID
     //   - name: string (required, from Gmail) - Full name
+    //   - gmail: string (required, email format) - Gmail address
     //   - batchYear: int (required, min: 1993, max: 2030) - Graduation year
     //   - phone: string (optional) - Phone number
     //   - dob: string (optional) - Date of birth
@@ -38,7 +39,6 @@ service cloud.firestore {
     // Document ID: userId (UID)
     // Fields:
     //   - uid: string (required, immutable) - Firebase Auth UID
-    //   - gmail: string (optional, email) - Gmail address
     //   - instagram: string (optional) - Instagram handle
     //   - facebook: string (optional) - Facebook profile
     //   - linkedIn: string (optional, URL) - LinkedIn profile
@@ -102,6 +102,8 @@ service cloud.firestore {
     function isValidAlumniPersonal(data) {
       return data.uid is string && (data.uid == request.auth.uid || isAdmin()) &&
              data.name is string &&
+             data.gmail is string && isValidEmail(data.gmail) &&
+             (data.gmail == request.auth.token.email || isAdmin()) &&
              data.batchYear is int &&
              data.isPublic is bool &&
              data.updatedAt is timestamp;
@@ -133,7 +135,10 @@ service cloud.firestore {
              (!('passoutYear' in data) || data.passoutYear is string) &&
              (!('degreeName' in data) || data.degreeName is string) &&
              (!('courseName' in data) || data.courseName is string) &&
-             (!('lookingForJob' in data) || data.lookingForJob in ['Yes', 'No']);
+             (!('lookingForJob' in data) || data.lookingForJob in ['Yes', 'No']) &&
+             (!('aspiringJobProfile' in data) || data.aspiringJobProfile is string) &&
+             (!('yearsOfExperience' in data) || data.yearsOfExperience is string) &&
+             (!('country' in data) || data.country is string);
     }
 
     function isValidAlumniVerification(data) {

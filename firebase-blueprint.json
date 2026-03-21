@@ -21,13 +21,14 @@
       "properties": {
         "uid": { "type": "string", "description": "The unique user ID from Firebase Auth." },
         "name": { "type": "string", "description": "Full name of the alumnus (captured from Gmail)." },
+        "gmail": { "type": "string", "format": "email", "description": "Gmail address (read-only)." },
         "batchYear": { "type": "integer", "description": "The year the alumnus passed out." },
         "phone": { "type": "string", "description": "Contact phone number." },
         "dob": { "type": "string", "format": "date", "description": "Date of birth." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Last update time." },
         "isPublic": { "type": "boolean", "description": "Visibility toggle for the directory." }
       },
-      "required": ["uid", "name", "batchYear"]
+      "required": ["uid", "name", "gmail", "batchYear"]
     },
     "alumniSchool": {
       "title": "Alumni School",
@@ -47,7 +48,6 @@
       "type": "object",
       "properties": {
         "uid": { "type": "string", "description": "The unique user ID from Firebase Auth." },
-        "gmail": { "type": "string", "format": "email", "description": "Gmail address." },
         "instagram": { "type": "string", "description": "Instagram handle or URL." },
         "facebook": { "type": "string", "description": "Facebook profile URL." },
         "linkedIn": { "type": "string", "format": "uri", "description": "LinkedIn profile URL." }
@@ -76,7 +76,10 @@
         "passoutYear": { "type": "string", "description": "Year of passing out from college." },
         "degreeName": { "type": "string", "description": "Name of the degree." },
         "courseName": { "type": "string", "description": "Name of the course." },
-        "lookingForJob": { "type": "string", "enum": ["Yes", "No"], "description": "Whether the user is looking for a job." }
+        "lookingForJob": { "type": "string", "enum": ["Yes", "No"], "description": "Whether the user is looking for a job." },
+        "aspiringJobProfile": { "type": "string", "description": "The job role the user is aspiring for if unemployed." },
+        "yearsOfExperience": { "type": "string", "description": "Years of experience for unemployed alumni." },
+        "country": { "type": "string", "description": "Country of employment or study." }
       },
       "required": ["uid"]
     },

@@ -7,6 +7,7 @@ import AlumniVerification from '../components/AlumniVerification';
 interface AlumniPersonal {
   uid: string;
   name: string;
+  gmail: string;
   batchYear: number;
   phone?: string;
   dob?: string;
@@ -23,7 +24,6 @@ interface AlumniSchool {
 
 interface AlumniSocial {
   uid: string;
-  gmail?: string;
   instagram?: string;
   facebook?: string;
   linkedIn?: string;
@@ -48,6 +48,9 @@ interface AlumniProfessional {
   degreeName?: string;
   courseName?: string;
   lookingForJob?: string;
+  aspiringJobProfile?: string;
+  yearsOfExperience?: string;
+  country?: string;
 }
 
 const BATCH_YEARS = Array.from({ length: new Date().getFullYear() - 1993 + 1 }, (_, i) => 1993 + i).reverse();
@@ -56,6 +59,33 @@ const SECTIONS = ['A', 'B', 'C', 'D', 'E'];
 const STREAMS = ['Maths', 'Biology', 'Commerce', 'Pre 11th', 'Humanities', 'Other'];
 const EMPLOYMENT_STATUSES = ['Public', 'Private', 'Business/Self Employed', 'Student', 'Unemployed', 'Others'];
 const PUBLIC_TYPES = ['State Government', 'Central Government', 'Others'];
+const YEARS_OF_EXPERIENCE = Array.from({ length: 40 }, (_, i) => (i + 1).toString());
+const COUNTRIES = [
+  "India", "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan",
+  "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bhutan", "Bolivia", "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei", "Bulgaria", "Burkina Faso", "Burundi",
+  "Cabo Verde", "Cambodia", "Cameroon", "Canada", "Central African Republic", "Chad", "Chile", "China", "Colombia", "Comoros", "Congo", "Costa Rica", "Croatia", "Cuba", "Cyprus", "Czech Republic",
+  "Denmark", "Djibouti", "Dominica", "Dominican Republic",
+  "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia",
+  "Fiji", "Finland", "France",
+  "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Greece", "Grenada", "Guatemala", "Guinea", "Guinea-Bissau", "Guyana",
+  "Haiti", "Honduras", "Hungary",
+  "Iceland", "Indonesia", "Iran", "Iraq", "Ireland", "Israel", "Italy",
+  "Jamaica", "Japan", "Jordan",
+  "Kazakhstan", "Kenya", "Kiribati", "Korea, North", "Korea, South", "Kosovo", "Kuwait", "Kyrgyzstan",
+  "Laos", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg",
+  "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Mauritania", "Mauritius", "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Morocco", "Mozambique", "Myanmar",
+  "Namibia", "Nauru", "Nepal", "Netherlands", "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Macedonia", "Norway",
+  "Oman",
+  "Pakistan", "Palau", "Palestine", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Poland", "Portugal",
+  "Qatar",
+  "Romania", "Russia", "Rwanda",
+  "Saint Kitts and Nevis", "Saint Lucia", "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", "Sweden", "Switzerland", "Syria",
+  "Taiwan", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan", "Tuvalu",
+  "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "Uruguay", "Uzbekistan",
+  "Vanuatu", "Vatican City", "Venezuela", "Vietnam",
+  "Yemen",
+  "Zambia", "Zimbabwe"
+];
 const COUNTRY_CODES = [
   { code: '+91', label: 'India (+91)' },
   { code: '+1', label: 'USA/Canada (+1)' },
@@ -72,6 +102,7 @@ export default function Profile() {
   const [personal, setPersonal] = useState<AlumniPersonal>({
     uid: auth.currentUser?.uid || '',
     name: auth.currentUser?.displayName || '',
+    gmail: auth.currentUser?.email || '',
     batchYear: new Date().getFullYear(),
     phone: '',
     dob: '',
@@ -90,7 +121,6 @@ export default function Profile() {
 
   const [social, setSocial] = useState<AlumniSocial>({
     uid: auth.currentUser?.uid || '',
-    gmail: auth.currentUser?.email || '',
     instagram: '',
     facebook: '',
     linkedIn: '',
@@ -115,6 +145,8 @@ export default function Profile() {
     degreeName: '',
     courseName: '',
     lookingForJob: '',
+    yearsOfExperience: '',
+    country: '',
   });
 
   const [loading, setLoading] = useState(true);
@@ -159,7 +191,11 @@ export default function Profile() {
 
         if (personalSnap.exists()) {
           const data = personalSnap.data() as AlumniPersonal;
-          setPersonal({ ...data, name: auth.currentUser.displayName || data.name || '' });
+          setPersonal({ 
+            ...data, 
+            name: auth.currentUser.displayName || data.name || '',
+            gmail: auth.currentUser.email || data.gmail || ''
+          });
           
           // Try to split phone into country code and number
           if (data.phone) {
@@ -219,6 +255,7 @@ export default function Profile() {
           ...personal,
           phone: fullPhone,
           name: auth.currentUser.displayName || personal.name,
+          gmail: auth.currentUser.email || personal.gmail,
           uid,
           updatedAt: serverTimestamp(),
         }),
@@ -306,6 +343,10 @@ export default function Profile() {
             <div className="space-y-2">
               <label className="text-xs font-bold uppercase tracking-wider text-stone-400">Full Name</label>
               <input type="text" readOnly value={personal.name} className="w-full px-4 py-3 bg-stone-100 border border-stone-200 rounded-xl text-stone-500 cursor-not-allowed" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center"><Mail className="w-3 h-3 mr-2" /> Gmail ID</label>
+              <input type="email" readOnly value={personal.gmail} className="w-full px-4 py-3 bg-stone-100 border border-stone-200 rounded-xl text-stone-500 cursor-not-allowed" />
             </div>
             <div className="space-y-2">
               <label className="text-xs font-bold uppercase tracking-wider text-stone-400">Batch Year</label>
@@ -405,10 +446,6 @@ export default function Profile() {
           </div>
           <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center"><Mail className="w-3 h-3 mr-2" /> Gmail</label>
-              <input type="email" value={social.gmail} onChange={(e) => setSocial({ ...social, gmail: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="example@gmail.com" />
-            </div>
-            <div className="space-y-2">
               <label className="text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center"><Linkedin className="w-3 h-3 mr-2" /> LinkedIn</label>
               <input type="url" value={social.linkedIn} onChange={(e) => setSocial({ ...social, linkedIn: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="https://linkedin.com/in/..." />
             </div>
@@ -476,16 +513,16 @@ export default function Profile() {
                       ))}
                     </select>
                   </div>
-                  {professional.publicType === 'State Government' && (
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-stone-400">State</label>
-                      <input type="text" value={professional.stateName} onChange={(e) => setProfessional({ ...professional, stateName: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="e.g. Rajasthan" />
-                    </div>
-                  )}
                   {professional.publicType === 'Others' && (
                     <div className="space-y-2">
                       <label className="text-xs font-bold uppercase tracking-wider text-stone-400">Specify Public Type</label>
                       <input type="text" value={professional.otherPublicType} onChange={(e) => setProfessional({ ...professional, otherPublicType: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="e.g. PSU" />
+                    </div>
+                  )}
+                  {professional.publicType === 'State Government' && (
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-stone-400">State</label>
+                      <input type="text" value={professional.stateName} onChange={(e) => setProfessional({ ...professional, stateName: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="e.g. Rajasthan" />
                     </div>
                   )}
                   <div className="space-y-2">
@@ -496,11 +533,28 @@ export default function Profile() {
                     <label className="text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center"><MapPin className="w-3 h-3 mr-2" /> Job City</label>
                     <input type="text" value={professional.jobCity} onChange={(e) => setProfessional({ ...professional, jobCity: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="Jaipur" />
                   </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center"><Globe className="w-3 h-3 mr-2" /> Country</label>
+                    <select 
+                      value={professional.country} 
+                      onChange={(e) => setProfessional({ ...professional, country: e.target.value })} 
+                      className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none appearance-none"
+                    >
+                      <option value="">Select Country</option>
+                      {COUNTRIES.map(c => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
                 </>
               )}
 
               {professional.employmentStatus === 'Private' && (
                 <>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center"><Building2 className="w-3 h-3 mr-2" /> Company Name</label>
+                    <input type="text" value={professional.companyName} onChange={(e) => setProfessional({ ...professional, companyName: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="Google" />
+                  </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold uppercase tracking-wider text-stone-400">Job Role</label>
                     <input type="text" value={professional.jobRole} onChange={(e) => setProfessional({ ...professional, jobRole: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="Software Engineer" />
@@ -514,8 +568,17 @@ export default function Profile() {
                     <input type="text" value={professional.jobCity} onChange={(e) => setProfessional({ ...professional, jobCity: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="Jaipur" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center"><Building2 className="w-3 h-3 mr-2" /> Company Name</label>
-                    <input type="text" value={professional.companyName} onChange={(e) => setProfessional({ ...professional, companyName: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="Google" />
+                    <label className="text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center"><Globe className="w-3 h-3 mr-2" /> Country</label>
+                    <select 
+                      value={professional.country} 
+                      onChange={(e) => setProfessional({ ...professional, country: e.target.value })} 
+                      className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none appearance-none"
+                    >
+                      <option value="">Select Country</option>
+                      {COUNTRIES.map(c => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
                   </div>
                 </>
               )}
@@ -534,6 +597,19 @@ export default function Profile() {
                     <label className="text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center"><MapPin className="w-3 h-3 mr-2" /> Business Office City</label>
                     <input type="text" value={professional.businessCity} onChange={(e) => setProfessional({ ...professional, businessCity: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="Jaipur" />
                   </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center"><Globe className="w-3 h-3 mr-2" /> Country</label>
+                    <select 
+                      value={professional.country} 
+                      onChange={(e) => setProfessional({ ...professional, country: e.target.value })} 
+                      className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none appearance-none"
+                    >
+                      <option value="">Select Country</option>
+                      {COUNTRIES.map(c => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
                 </>
               )}
 
@@ -544,10 +620,6 @@ export default function Profile() {
                     <input type="text" value={professional.collegeName} onChange={(e) => setProfessional({ ...professional, collegeName: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="University of Rajasthan" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-stone-400">Year of Pass Out</label>
-                    <input type="text" value={professional.passoutYear} onChange={(e) => setProfessional({ ...professional, passoutYear: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="2027" />
-                  </div>
-                  <div className="space-y-2">
                     <label className="text-xs font-bold uppercase tracking-wider text-stone-400">Degree Name</label>
                     <input type="text" value={professional.degreeName} onChange={(e) => setProfessional({ ...professional, degreeName: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="B.Tech" />
                   </div>
@@ -555,28 +627,72 @@ export default function Profile() {
                     <label className="text-xs font-bold uppercase tracking-wider text-stone-400">Course Name</label>
                     <input type="text" value={professional.courseName} onChange={(e) => setProfessional({ ...professional, courseName: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="Computer Science" />
                   </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-stone-400">Year of Pass Out</label>
+                    <input type="text" value={professional.passoutYear} onChange={(e) => setProfessional({ ...professional, passoutYear: e.target.value })} className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" placeholder="2027" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-stone-400 flex items-center"><Globe className="w-3 h-3 mr-2" /> Country</label>
+                    <select 
+                      value={professional.country} 
+                      onChange={(e) => setProfessional({ ...professional, country: e.target.value })} 
+                      className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none appearance-none"
+                    >
+                      <option value="">Select Country</option>
+                      {COUNTRIES.map(c => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
                 </>
               )}
 
               {professional.employmentStatus === 'Unemployed' && (
-                <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-stone-400">Looking for Job?</label>
-                  <div className="flex space-x-4">
-                    {['Yes', 'No'].map(option => (
-                      <label key={option} className="flex items-center space-x-2 cursor-pointer">
-                        <input 
-                          type="radio" 
-                          name="lookingForJob" 
-                          value={option} 
-                          checked={professional.lookingForJob === option}
-                          onChange={(e) => setProfessional({ ...professional, lookingForJob: e.target.value })}
-                          className="w-4 h-4 text-stone-900 focus:ring-stone-900 border-stone-300"
-                        />
-                        <span className="text-sm text-stone-600">{option}</span>
-                      </label>
-                    ))}
+                <>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-stone-400">Years of Experience</label>
+                    <select 
+                      value={professional.yearsOfExperience} 
+                      onChange={(e) => setProfessional({ ...professional, yearsOfExperience: e.target.value })} 
+                      className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none appearance-none"
+                    >
+                      <option value="">Select Years</option>
+                      {YEARS_OF_EXPERIENCE.map(y => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </select>
                   </div>
-                </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-stone-400">Looking for Job?</label>
+                    <div className="flex space-x-4">
+                      {['Yes', 'No'].map(option => (
+                        <label key={option} className="flex items-center space-x-2 cursor-pointer">
+                          <input 
+                            type="radio" 
+                            name="lookingForJob" 
+                            value={option} 
+                            checked={professional.lookingForJob === option}
+                            onChange={(e) => setProfessional({ ...professional, lookingForJob: e.target.value })}
+                            className="w-4 h-4 text-stone-900 focus:ring-stone-900 border-stone-300"
+                          />
+                          <span className="text-sm text-stone-600">{option}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  {professional.lookingForJob === 'Yes' && (
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-stone-400">Aspiring Job Profile</label>
+                      <input 
+                        type="text" 
+                        value={professional.aspiringJobProfile || ''} 
+                        onChange={(e) => setProfessional({ ...professional, aspiringJobProfile: e.target.value })} 
+                        className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900/5 focus:border-stone-900 outline-none" 
+                        placeholder="e.g. Data Scientist, Marketing Manager" 
+                      />
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -584,14 +700,16 @@ export default function Profile() {
 
         {/* Verification Section */}
         {verificationStatus !== 'verified' && (
-          <AlumniVerification 
-            currentData={{
-              name: personal.name,
-              dob: personal.dob || '',
-              lastClass: school.lastClass || ''
-            }}
-            onVerified={() => setVerificationStatus('verified')}
-          />
+          <div id="verification-section">
+            <AlumniVerification 
+              currentData={{
+                name: personal.name,
+                dob: personal.dob || '',
+                lastClass: school.lastClass || ''
+              }}
+              onVerified={() => setVerificationStatus('verified')}
+            />
+          </div>
         )}
 
         {/* Visibility Toggle */}
