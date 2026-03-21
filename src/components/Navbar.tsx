@@ -21,7 +21,7 @@ export default function Navbar({ user }: NavbarProps) {
   };
 
   const navItems = [
-    { path: '/', label: 'Directory', icon: Home },
+    { path: '/directory', label: 'Directory', icon: Home },
     { path: '/profile', label: 'My Profile', icon: UserIcon },
   ];
 
@@ -30,7 +30,7 @@ export default function Navbar({ user }: NavbarProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
           <div className="flex items-center space-x-8">
-            <Link to="/" className="flex items-center group">
+            <Link to="/directory" className="flex items-center group">
               <div className="w-10 h-10 bg-stone-900 flex items-center justify-center rounded-lg mr-3 group-hover:bg-stone-800 transition-colors">
                 <span className="text-white font-serif font-bold text-xl">JV</span>
               </div>

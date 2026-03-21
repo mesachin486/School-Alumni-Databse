@@ -15,20 +15,44 @@ service cloud.firestore {
     //   - role: string (required, enum: ['admin', 'alumni']) - User's role
     //   - createdAt: timestamp (required, immutable) - Creation time
     //
-    // Collection: alumni
+    // Collection: alumni_personal
     // Document ID: userId (UID)
     // Fields:
     //   - uid: string (required, immutable) - Firebase Auth UID
-    //   - name: string (required, min: 2, max: 100) - Full name
+    //   - name: string (required, from Gmail) - Full name
     //   - batchYear: int (required, min: 1993, max: 2030) - Graduation year
-    //   - profession: string (optional, max: 100) - Current job
-    //   - company: string (optional, max: 100) - Current workplace
-    //   - city: string (optional, max: 100) - Current location
-    //   - linkedIn: string (optional, URL) - LinkedIn profile
-    //   - bio: string (optional, max: 500) - Short bio
-    //   - email: string (optional, email format) - Contact email
+    //   - phone: string (optional) - Phone number
+    //   - dob: string (optional) - Date of birth
     //   - isPublic: bool (required) - Visibility toggle
     //   - updatedAt: timestamp (required) - Last update time
+    //
+    // Collection: alumni_school
+    // Document ID: userId (UID)
+    // Fields:
+    //   - uid: string (required, immutable) - Firebase Auth UID
+    //   - lastClass: string (optional) - Last class attended
+    //   - section: string (optional) - Section
+    //   - stream: string (optional) - Stream
+    //
+    // Collection: alumni_social
+    // Document ID: userId (UID)
+    // Fields:
+    //   - uid: string (required, immutable) - Firebase Auth UID
+    //   - gmail: string (optional, email) - Gmail address
+    //   - instagram: string (optional) - Instagram handle
+    //   - facebook: string (optional) - Facebook profile
+    //   - linkedIn: string (optional, URL) - LinkedIn profile
+    //
+    // Collection: alumni_professional
+    // Document ID: userId (UID)
+    // Fields:
+    //   - uid: string (required, immutable) - Firebase Auth UID
+    //   - jobRole: string (optional) - Job role
+    //   - industry: string (optional) - Industry
+    //   - city: string (optional) - City
+    //   - company: string (optional) - Company
+    //   - sector: string (optional, enum: ['Public', 'Private', 'Business', 'Others']) - Sector
+    //   - otherSector: string (optional) - Specified sector
     //
     // ===============================================================
 
@@ -46,8 +70,9 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated() && (
-        (request.auth.token.email == "jaipuriavidyalayasachin@gmail.com" && request.auth.token.email_verified == true) ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+        request.auth.token.email == "jaipuriavidyalayasachin@gmail.com" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
       );
     }
 
@@ -68,28 +93,52 @@ service cloud.firestore {
     // ===============================================================
 
     function isValidUser(data) {
-      return hasOnlyAllowedFields(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt']) &&
-             data.uid is string && data.uid == request.auth.uid &&
-             data.email is string && isValidEmail(data.email) && data.email.size() < 256 &&
-             (!('displayName' in data) || (data.displayName is string && data.displayName == request.auth.token.name)) &&
-             (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() < 1000)) &&
+      return data.uid is string && (data.uid == request.auth.uid || isAdmin()) &&
+             (data.email == null || data.email is string) &&
              data.role in ['admin', 'alumni'] &&
              data.createdAt is timestamp;
     }
 
-    function isValidAlumniProfile(data) {
-      return hasOnlyAllowedFields(['uid', 'name', 'batchYear', 'profession', 'company', 'city', 'linkedIn', 'bio', 'email', 'isPublic', 'updatedAt']) &&
-             data.uid is string && data.uid == request.auth.uid &&
-             data.name is string && data.name == request.auth.token.name &&
-             data.batchYear is int && data.batchYear >= 1993 && data.batchYear <= 2030 &&
-             (!('profession' in data) || (data.profession is string && data.profession.size() <= 100)) &&
-             (!('company' in data) || (data.company is string && data.company.size() <= 100)) &&
-             (!('city' in data) || (data.city is string && data.city.size() <= 100)) &&
-             (!('linkedIn' in data) || isValidUrl(data.linkedIn)) &&
-             (!('bio' in data) || (data.bio is string && data.bio.size() <= 500)) &&
-             (!('email' in data) || isValidEmail(data.email)) &&
+    function isValidAlumniPersonal(data) {
+      return data.uid is string && (data.uid == request.auth.uid || isAdmin()) &&
+             data.name is string &&
+             data.batchYear is int &&
              data.isPublic is bool &&
              data.updatedAt is timestamp;
+    }
+
+    function isValidAlumniSchool(data) {
+      return data.uid is string && (data.uid == request.auth.uid || isAdmin());
+    }
+
+    function isValidAlumniSocial(data) {
+      return data.uid is string && (data.uid == request.auth.uid || isAdmin());
+    }
+
+    function isValidAlumniProfessional(data) {
+      return data.uid is string && (data.uid == request.auth.uid || isAdmin()) &&
+             (!('employmentStatus' in data) || data.employmentStatus in ['Public', 'Private', 'Business/Self Employed', 'Student', 'Unemployed', 'Others']) &&
+             (!('otherEmploymentStatus' in data) || data.otherEmploymentStatus is string) &&
+             (!('publicType' in data) || data.publicType in ['State Government', 'Central Government', 'Others']) &&
+             (!('stateName' in data) || data.stateName is string) &&
+             (!('otherPublicType' in data) || data.otherPublicType is string) &&
+             (!('department' in data) || data.department is string) &&
+             (!('jobCity' in data) || data.jobCity is string) &&
+             (!('jobRole' in data) || data.jobRole is string) &&
+             (!('industry' in data) || data.industry is string) &&
+             (!('companyName' in data) || data.companyName is string) &&
+             (!('businessName' in data) || data.businessName is string) &&
+             (!('businessCity' in data) || data.businessCity is string) &&
+             (!('collegeName' in data) || data.collegeName is string) &&
+             (!('passoutYear' in data) || data.passoutYear is string) &&
+             (!('degreeName' in data) || data.degreeName is string) &&
+             (!('courseName' in data) || data.courseName is string) &&
+             (!('lookingForJob' in data) || data.lookingForJob in ['Yes', 'No']);
+    }
+
+    function isValidAlumniVerification(data) {
+      return data.uid is string && (data.uid == request.auth.uid || isAdmin()) &&
+             data.status in ['unverified', 'pending', 'verified', 'rejected'];
     }
 
     // ===============================================================
@@ -97,22 +146,45 @@ service cloud.firestore {
     // ===============================================================
 
     match /users/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == 'alumni' || isAdmin());
-      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == resource.data.role) || isAdmin();
+      allow read: if isAuthenticated();
+      allow create: if (isOwner(userId) || isAdmin()) && isValidUser(request.resource.data);
+      allow update: if (isOwner(userId) || isAdmin()) && isValidUser(request.resource.data);
     }
 
-    match /alumni/{userId} {
-      // Public profiles can be read by any authenticated user
-      allow read: if isAuthenticated() && (resource.data.isPublic == true || isOwner(userId) || isAdmin());
-      allow create: if isOwner(userId) && isValidAlumniProfile(request.resource.data);
-      allow update: if (isOwner(userId) && isValidAlumniProfile(request.resource.data)) || isAdmin();
-      allow delete: if isOwner(userId) || isAdmin();
+    match /alumni_personal/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if (isOwner(userId) || isAdmin()) && isValidAlumniPersonal(request.resource.data);
+      allow update: if (isOwner(userId) || isAdmin()) && isValidAlumniPersonal(request.resource.data);
+    }
+
+    match /alumni_school/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if (isOwner(userId) || isAdmin()) && isValidAlumniSchool(request.resource.data);
+      allow update: if (isOwner(userId) || isAdmin()) && isValidAlumniSchool(request.resource.data);
+    }
+
+    match /alumni_social/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if (isOwner(userId) || isAdmin()) && isValidAlumniSocial(request.resource.data);
+      allow update: if (isOwner(userId) || isAdmin()) && isValidAlumniSocial(request.resource.data);
+    }
+
+    match /alumni_professional/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if (isOwner(userId) || isAdmin()) && isValidAlumniProfessional(request.resource.data);
+      allow update: if (isOwner(userId) || isAdmin()) && isValidAlumniProfessional(request.resource.data);
+    }
+
+    match /alumni_verification/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if (isOwner(userId) || isAdmin()) && isValidAlumniVerification(request.resource.data);
+      allow update: if (isOwner(userId) || isAdmin()) && isValidAlumniVerification(request.resource.data);
     }
 
     // Default deny
     match /{path=**} {
-      allow read, write: if false;
+      allow read: if isAuthenticated(); // Allow reading any document if authenticated for directory/search
+      allow write: if false;
     }
   }
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { signInWithPopup } from 'firebase/auth';
-import { auth, googleProvider } from '../firebase';
+import { auth, googleProvider, db, doc, setDoc, getDoc, serverTimestamp, handleFirestoreError, OperationType } from '../firebase';
 import { motion } from 'motion/react';
 import { GraduationCap, ShieldCheck, Users, Globe } from 'lucide-react';
 
@@ -12,7 +12,34 @@ export default function Login() {
     setLoading(true);
     setError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const result = await signInWithPopup(auth, googleProvider);
+      const user = result.user;
+
+      // Create user document if it doesn't exist
+      const userRef = doc(db, 'users', user.uid);
+      let userSnap;
+      try {
+        userSnap = await getDoc(userRef);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.GET, `users/${user.uid}`);
+        throw error;
+      }
+
+      if (!userSnap.exists()) {
+        try {
+          await setDoc(userRef, {
+            uid: user.uid,
+            email: user.email,
+            displayName: user.displayName,
+            photoURL: user.photoURL,
+            role: 'alumni',
+            createdAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
+          throw error;
+        }
+      }
     } catch (err: any) {
       console.error('Login error:', err);
       setError(err.message || 'Failed to sign in with Google');
